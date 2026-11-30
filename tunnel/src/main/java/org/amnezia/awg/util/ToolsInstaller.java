@@ -34,6 +34,12 @@ public final class ToolsInstaller {
     public static final int SYSTEM = 0x8;
     public static final int YES = 0x1;
     private static final String[] EXECUTABLES = {"awg", "awg-quick"};
+    // The APK ships the tools as lib/<abi>/libwg.so and libwg-quick.so (see the
+    // targets in tools/CMakeLists.txt), but they are installed under the awg names
+    // above, which is also what awg-quick calls. Looking them up as libawg.so made
+    // extract() fail on every install, so the kernel backend always reported
+    // "Required tools unavailable".
+    private static final String[] LIBRARIES = {"wg", "wg-quick"};
     private static final File[] INSTALL_DIRS = {
             new File("/system/xbin"),
             new File("/system/bin"),
@@ -122,8 +128,8 @@ public final class ToolsInstaller {
         if (allExist)
             return false;
         for (int i = 0; i < files.length; ++i) {
-            if (!SharedLibraryLoader.extractLibrary(context, EXECUTABLES[i], tempFiles[i]))
-                throw new FileNotFoundException("Unable to find " + EXECUTABLES[i]);
+            if (!SharedLibraryLoader.extractLibrary(context, LIBRARIES[i], tempFiles[i]))
+                throw new FileNotFoundException("Unable to find " + System.mapLibraryName(LIBRARIES[i]) + " for " + EXECUTABLES[i]);
             if (!tempFiles[i].setExecutable(true, false))
                 throw new IOException("Unable to mark " + tempFiles[i].getAbsolutePath() + " as executable");
             if (!tempFiles[i].renameTo(files[i]))
